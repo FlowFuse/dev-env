@@ -215,3 +215,34 @@ The default configuration file for emqx expects the forge app to be running on `
 If you are running on a different port, edit `emqx/cluster.hocon` to update the references to port 3000 throughout the file.
 
 EMQX will run with a native MQTT listener on port 4880, and a WebSocket listener on port 4881. If you need to change either of those, you will need to update the `flowforge.local.yml` configuration as well as the docker command that maps to those ports.
+
+### QuestDB (time-series)
+
+To use the time-series feature, you need a running QuestDB. With the localfs driver every team's time-series database uses this one server and its login, so any team's instances can read and write every table. This is a development setup only, not how the feature runs in production.
+
+The best way to do that requires docker to be installed. Start QuestDB with:
+
+```
+docker run -d --name questdb -p 9000:9000 -e QDB_HTTP_USER=admin -e QDB_HTTP_PASSWORD=quest questdb/questdb:10.2.0
+```
+
+To enable, edit your `packages/flowfuse/etc/flowforge.local.yml` to include:
+
+```yaml
+timeseries:
+  enabled: true
+
+driver:
+  type: localfs
+  options:
+    timeseries:
+      protocol: ws
+      host: localhost
+      port: 9000
+      username: admin
+      password: quest
+```
+
+Restart the forge. It logs `Timeseries initialized`, and a team can then create its time-series database. The data stays in the container when a team's database is deleted.
+
+To stop QuestDB, run `docker stop questdb`.
